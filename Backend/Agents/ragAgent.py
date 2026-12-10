@@ -241,7 +241,7 @@ def rag_agent(llm, query: str, *, history: list | None = None, current_url: str 
     logging.getLogger(__name__).info('Especialista: documentos iniciais=%s', len(documents))
     response = generate_response(llm, prompt=prompt,
         tools=[search_documents, *graph_tools], system_prompt=SPECIALIST_PROMPT,
-        history=history, max_iterations=4)
+        history=history, max_iterations=2)
 
     if not (
         has_document_evidence(documents)

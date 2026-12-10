@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: http://localhost:8080/llm/chats/59e2b4b1-89ec-4fb6-b897-24cd93276613
+  url: http://localhost:8080/llm/chats/0e2ba093-1fdb-4daf-8e69-e59721942342
   auth: inherit
 
 settings:
@@ -13,3 +13,4 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true

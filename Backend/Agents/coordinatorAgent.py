@@ -40,7 +40,7 @@ def coordinator_agent(
     query: str,
     *,
     extra_tools: list | None = None,
-    max_iterations: int = 3,
+    max_iterations: int = 2,
     history: list | None = None,
     current_url: str | None = None
 ):
@@ -131,7 +131,8 @@ def coordinator_agent(
         prompt=query,
         tools=tools,
         system_prompt=get_system_prompt(
-            has_current_url=bool(current_url)
+            has_current_url=bool(current_url),
+            has_memory_context=bool(history)
         ),
         max_iterations=max_iterations,
         history=history,
