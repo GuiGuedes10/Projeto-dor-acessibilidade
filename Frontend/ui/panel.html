@@ -1,0 +1,91 @@
+<button id="fab" aria-label="Abrir o assistente de voz (Alt+V)" aria-expanded="false" title="Assistente de voz · Alt+V"><span data-icon="mic"></span></button>
+
+<aside id="panel" aria-labelledby="title" aria-hidden="true">
+  <div class="hd" id="hd">
+    <h2 id="title">Assistente de voz</h2>
+    <button class="pill" id="settings-btn" aria-expanded="false">Ajustes</button>
+    <button class="link" id="close" aria-label="Fechar o assistente">Fechar</button>
+  </div>
+
+  <div class="body" id="body">
+    <section class="view" id="v-chat">
+      <div class="view" id="welcome">
+        <p class="hello">Olá. Como posso ajudar?</p>
+        <textarea id="ask" rows="2" placeholder="Onde fica a secretaria da graduação?" aria-label="Sua pergunta" aria-describedby="ask-help"></textarea>
+        <p class="help" id="ask-help">Digite ou use o microfone abaixo.</p>
+        <div class="history" id="history" hidden>
+          <p class="lbl" id="history-l">Conversas anteriores</p>
+          <div class="history-list" id="history-list" role="group" aria-labelledby="history-l"></div>
+        </div>
+      </div>
+
+      <div class="view" id="conv" hidden>
+        <p class="me" id="q-me"></p>
+        <p class="lbl">Assistente</p>
+        <div class="ans" id="ans" role="status" aria-live="polite"></div>
+        <div class="player" id="player">
+          <div class="ph"><b>Resposta em áudio</b><span id="time">0:00 / 0:00</span></div>
+          <div class="prow">
+            <button id="play" aria-label="Ouvir resposta"><span data-icon="play"></span></button>
+            <div class="wave" id="wave" aria-hidden="true"></div>
+          </div>
+          <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+        </div>
+        <div class="ctrl">
+          <button id="back10" aria-label="Voltar 10 segundos">« 10 s</button>
+          <button id="again" class="pri">Ouvir novamente</button>
+          <button id="fwd10" aria-label="Avançar 10 segundos">10 s »</button>
+        </div>
+        <p class="note" id="plays" aria-live="polite"></p>
+        <div class="speeds" role="group" aria-labelledby="spd-l">
+          <span class="lbl" id="spd-l">Velocidade</span>
+          <span class="speeds-list" id="speeds"></span>
+        </div>
+        <div class="links">
+          <button id="copy">Copiar resposta</button>
+          <button id="reask">Perguntar de novo</button>
+          <button id="new-chat">Nova conversa</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="v-set" hidden>
+      <p class="lbl">Aparência do assistente</p>
+      <div class="zoom">
+        <span class="lb">Tamanho do texto</span>
+        <button class="step" id="z-" aria-label="Diminuir o texto do assistente">−</button>
+        <span class="val" id="z-val">100%</span>
+        <button class="step" id="z+" aria-label="Ampliar o texto do assistente">+</button>
+      </div>
+
+      <div class="grid" id="grid"></div>
+
+      <button class="act" id="a-read" title="Ler a página em voz alta">Ler a página</button>
+
+      <details class="adv">
+        <summary>Perfis e preferências</summary>
+        <div class="sec">
+          <div class="chips">
+            <button class="chip" data-preset="padrao"><b>Padrão</b><small>neutro</small></button>
+            <button class="chip" data-preset="baixa-visao"><b>Baixa visão</b><small>grande+contraste</small></button>
+            <button class="chip" data-preset="audio"><b>Áudio</b><small>ler+limpo</small></button>
+          </div>
+          <div class="row">
+            <button class="mini" id="reset">Restaurar</button>
+            <button class="mini" id="forget">Esquecer</button>
+          </div>
+          <p class="lede" id="persist">Preferências salvas neste navegador.</p>
+          <p class="lede">Os ajustes mudam só o assistente; o site continua como é. O assistente indica e orienta — você decide e clica.</p>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <div class="dock" id="dock">
+    <p class="dock-hint" id="dock-hint" hidden>Pergunte, peça ajuda ou ajuste o assistente por voz.</p>
+    <button class="talk" id="talk" aria-label="Toque para falar"><span data-icon="mic"></span></button>
+    <span class="talk-l" id="talk-l" aria-hidden="true">Toque para falar</span>
+  </div>
+</aside>
+
+<div id="toast" role="status" aria-live="polite"></div>

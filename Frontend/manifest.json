@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "Dør",
+  "description": "Assistente de voz para acessibilidade: responde dúvidas com o backend do Dør e lê a página em voz alta.",
+  "version": "3.2.0",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:8080/*"
+  ],
+  "background": {
+    "service_worker": "js/background.js",
+    "scripts": [
+      "js/background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*/*",
+        "http://*/*"
+      ],
+      "js": [
+        "js/core/util.js",
+        "js/core/icons.js",
+        "js/core/prefs.js",
+        "js/api.js",
+        "js/ui/shell.js",
+        "js/features/settings.js",
+        "js/features/reader.js",
+        "js/features/player.js",
+        "js/features/chat.js",
+        "js/features/voice.js",
+        "js/main.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "ui/panel.html",
+        "ui/panel.css"
+      ],
+      "matches": [
+        "https://*/*",
+        "http://*/*"
+      ]
+    }
+  ]
+}
