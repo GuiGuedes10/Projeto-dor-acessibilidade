@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://127.0.0.1:8080';
+const API_BASE_URL = 'http://172.16.225.55:8080';
 const API_TIMEOUT_MS = 180000;
 const API_MESSAGE_TYPE = 'dor-api';
 const API_ROUTES = [
