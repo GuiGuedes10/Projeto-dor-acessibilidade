@@ -20,9 +20,7 @@
       </div>
 
       <div class="view" id="conv" hidden>
-        <p class="me" id="q-me"></p>
-        <p class="lbl">Assistente</p>
-        <div class="ans" id="ans" role="status" aria-live="polite"></div>
+        <div class="thread" id="thread" role="log" aria-live="polite" aria-label="Conversa"></div>
         <div class="player" id="player">
           <div class="ph"><b>Resposta em áudio</b><span id="time">0:00 / 0:00</span></div>
           <div class="prow">
@@ -43,8 +41,11 @@
         </div>
         <div class="links">
           <button id="copy">Copiar resposta</button>
-          <button id="reask">Perguntar de novo</button>
           <button id="new-chat">Nova conversa</button>
+        </div>
+        <div class="follow">
+          <textarea id="follow" rows="2" placeholder="Continue a conversa…" aria-label="Sua próxima pergunta"></textarea>
+          <button id="send">Enviar</button>
         </div>
       </div>
     </section>

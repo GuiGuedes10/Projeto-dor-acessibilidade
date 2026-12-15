@@ -10,6 +10,8 @@
   const $ = (id) => Dor.ui.$(id);
   let chatId = null;
   let busy = false;
+  let generation = 0;
+  let ready = Promise.resolve();
 
   async function loadChatId() {
     try { chatId = (await chrome.storage.local.get(CHAT_KEY))[CHAT_KEY] || null; } catch { chatId = null; }
@@ -27,26 +29,71 @@
     return esc(text).replace(URL_PATTERN, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
   }
 
-  function showConversation(question) {
+  const hasAnswer = () => !!$('thread').querySelector('.ans:not(.err):not([aria-busy])');
+
+  function scrollToEnd() {
+    const body = $('body');
+    body.scrollTop = body.scrollHeight;
+  }
+
+  function showThread() {
     Dor.ui.setView('chat');
-    $('q-me').textContent = question;
     $('welcome').hidden = true;
     $('conv').hidden = false;
   }
 
-  function showAnswer(text) {
-    $('conv').classList.remove('wait');
-    $('ans').removeAttribute('aria-busy');
-    $('ans').innerHTML = linkify(text);
-    $('again').focus();
-    try { Dor.player.load(text); } catch (error) { console.error('[Dør] player', error); }
+  function addQuestion(text) {
+    const bubble = document.createElement('p');
+    bubble.className = 'me';
+    bubble.textContent = text;
+    $('thread').appendChild(bubble);
+    return bubble;
   }
 
-  function showError(message) {
+  function select(bubble, autoplay) {
+    $('thread').querySelectorAll('.ans.cur').forEach((el) => el.classList.remove('cur'));
+    bubble.classList.add('cur');
+    $('conv').classList.remove('wait');
+    try { Dor.player.load(bubble.dataset.text, autoplay); } catch (error) { console.error('[Dør] player', error); }
+  }
+
+  function fillAnswer(bubble, text) {
+    bubble.removeAttribute('aria-busy');
+    bubble.classList.remove('err');
+    bubble.dataset.text = text;
+    bubble.innerHTML = `${linkify(text)}<button class="say">Ouvir esta resposta</button>`;
+    bubble.querySelector('.say').onclick = () => select(bubble, true);
+  }
+
+  function addAnswer(text) {
+    const bubble = document.createElement('div');
+    bubble.className = 'ans';
+    if (text === undefined) {
+      bubble.setAttribute('aria-busy', 'true');
+      bubble.textContent = THINKING;
+    } else {
+      fillAnswer(bubble, text);
+    }
+    $('thread').appendChild(bubble);
+    return bubble;
+  }
+
+  function failAnswer(bubble, message) {
+    bubble.removeAttribute('aria-busy');
+    bubble.classList.add('err');
+    bubble.textContent = message;
+  }
+
+  function clearThread() {
+    Dor.player.stop();
+    $('thread').innerHTML = '';
     $('conv').classList.add('wait');
-    $('ans').removeAttribute('aria-busy');
-    $('ans').textContent = message;
-    $('reask').focus();
+  }
+
+  function setBusy(on) {
+    busy = on;
+    $('send').disabled = on;
+    $('follow').setAttribute('aria-busy', String(on));
   }
 
   async function send(question) {
@@ -61,40 +108,61 @@
 
   async function ask(question) {
     const text = (question || '').trim();
-    if (!text || busy) return;
-    busy = true;
+    if (!text) return;
+    if (busy) { Dor.ui.toast('Aguarde a resposta anterior.'); return; }
+    setBusy(true);
+    generation++;
+    await ready;
     Dor.player.stop();
-    showConversation(text);
+    showThread();
+    $('ask').value = '';
+    $('follow').value = '';
+    addQuestion(text);
+    const bubble = addAnswer();
     $('conv').classList.add('wait');
-    $('ans').setAttribute('aria-busy', 'true');
-    $('ans').textContent = THINKING;
+    scrollToEnd();
     try {
       const reply = await send(text);
       saveChatId(reply.chat_id);
-      showAnswer(reply.response);
+      fillAnswer(bubble, reply.response);
+      select(bubble, true);
     } catch (error) {
-      showError(error.message);
+      failAnswer(bubble, error.message);
+      if (hasAnswer()) $('conv').classList.remove('wait');
     } finally {
-      busy = false;
+      setBusy(false);
+      scrollToEnd();
+      $('follow').focus();
     }
   }
 
-  async function open(id) {
-    if (busy) return;
-    busy = true;
+  function render(messages) {
+    clearThread();
+    let last = null;
+    for (const message of messages) {
+      if (message.role === 'user') addQuestion(message.content);
+      else last = addAnswer(message.content || '');
+    }
+    if (last) select(last, false);
+  }
+
+  async function open(id, { quiet = false } = {}) {
+    if (busy) return false;
+    const current = ++generation;
     try {
       const { messages } = await Dor.api.getChat(id);
-      const lastAnswer = [...messages].reverse().find((m) => m.role === 'assistant');
-      const lastQuestion = [...messages].reverse().find((m) => m.role === 'user');
+      if (current !== generation) return false;
       saveChatId(id);
-      showConversation(lastQuestion?.content || '');
-      showAnswer(lastAnswer?.content || 'Esta conversa ainda não tem resposta.');
-      Dor.ui.toast('Conversa retomada. Pode continuar perguntando.');
+      showThread();
+      render(messages);
+      scrollToEnd();
+      if (!quiet) Dor.ui.toast('Conversa retomada. Pode continuar perguntando.');
+      return true;
     } catch (error) {
-      Dor.ui.toast(error.message);
-      if (error.status === 404) refreshHistory();
-    } finally {
-      busy = false;
+      if (current !== generation) return false;
+      if (!quiet) Dor.ui.toast(error.message);
+      if (error.status === 404) { saveChatId(null); refreshHistory(); }
+      return false;
     }
   }
 
@@ -114,20 +182,20 @@
     $('history').hidden = !list.children.length;
   }
 
-  function restart() {
-    Dor.player.stop();
-    $('conv').classList.remove('wait');
+  function startNew() {
+    if (busy) return;
+    saveChatId(null);
+    clearThread();
     $('conv').hidden = true;
     $('welcome').hidden = false;
     $('ask').value = '';
     $('ask').focus();
     refreshHistory();
+    Dor.ui.toast('Nova conversa.');
   }
 
-  function startNew() {
-    saveChatId(null);
-    restart();
-    Dor.ui.toast('Nova conversa.');
+  function input() {
+    return $('conv').hidden ? $('ask') : $('follow');
   }
 
   function copy() {
@@ -136,17 +204,30 @@
     try { navigator.clipboard.writeText(Dor.player.text()).then(done, failed); } catch { failed(); }
   }
 
-  function init() {
-    $('copy').onclick = copy;
-    $('reask').onclick = restart;
-    $('new-chat').onclick = startNew;
-    $('fab').addEventListener('click', () => { if (!$('welcome').hidden) refreshHistory(); });
-    $('ask').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask($('ask').value); }
+  function submitOnEnter(field) {
+    field.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(field.value); }
       e.stopPropagation();
     });
-    loadChatId().then(refreshHistory);
   }
 
-  Dor.chat = { init, ask, startNew };
+  async function restore() {
+    await ready;
+    if (chatId && await open(chatId, { quiet: true })) return;
+    refreshHistory();
+  }
+
+  function init() {
+    $('copy').onclick = copy;
+    $('new-chat').onclick = startNew;
+    $('send').onclick = () => ask($('follow').value);
+    $('fab').addEventListener('click', () => { if (!$('welcome').hidden) refreshHistory(); });
+    submitOnEnter($('ask'));
+    submitOnEnter($('follow'));
+    $('conv').classList.add('wait');
+    ready = loadChatId();
+    restore();
+  }
+
+  Dor.chat = { init, ask, startNew, input };
 })();

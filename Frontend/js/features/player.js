@@ -91,11 +91,12 @@
     render();
   }
 
-  function load(text) {
+  function load(text, autoplay = true) {
     stop();
     Object.assign(state, { text, frac: 0, plays: 0 });
     buildWave();
-    playFrom(0, true);
+    if (autoplay) playFrom(0, true);
+    else render();
   }
 
   function toggle() {

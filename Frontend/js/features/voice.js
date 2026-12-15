@@ -35,7 +35,7 @@
     }
     if (listening) { try { recognition.stop(); } catch {} return; }
 
-    const field = Dor.ui.view === 'chat' ? $('ask') : null;
+    const field = Dor.ui.view === 'chat' ? Dor.chat.input() : null;
     const done = () => {
       listening = false;
       button.classList.remove('on');
@@ -91,7 +91,7 @@
 
   function handleTalk(spoken) {
     if (command(spoken)) return;
-    $('ask').value = spoken;
+    Dor.chat.input().value = spoken;
     Dor.chat.ask(spoken);
   }
 

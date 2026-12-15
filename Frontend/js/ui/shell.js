@@ -43,7 +43,7 @@
   function focusView() {
     if (ui.view === 'set') $('z-').focus();
     else if ($('conv').hidden) $('ask').focus();
-    else $('again').focus();
+    else $('follow').focus();
   }
 
   function squeezePage(on) {
