@@ -7,6 +7,8 @@ import torch
 from Agents.prompts.specialist_agent_prompt import INVALID_TOOL_CALL_PROMPT
 
 logger = logging.getLogger(__name__)
+HISTORY_MESSAGES = 4
+HISTORY_CHARS = 500
 TOOL_CALL = re.compile(r"<tool_call>\s*(.*?)\s*</tool_call>", re.DOTALL)
 
 
@@ -33,9 +35,9 @@ def generate_response(llm, prompt: str, tools: list, max_iterations: int = 3,
     messages = []
     if system_prompt:
         messages.append({'role': 'system', 'content': system_prompt})
-    for message in (history or [])[-20:]:
+    for message in (history or [])[-HISTORY_MESSAGES:]:
         if message.get('role') in {'user', 'assistant'} and isinstance(message.get('content'), str):
-            messages.append({'role': message['role'], 'content': message['content'][:2000]})
+            messages.append({'role': message['role'], 'content': message['content'][:HISTORY_CHARS]})
     messages.append({'role': 'user', 'content': prompt})
     remaining = max_iterations
 
@@ -53,9 +55,14 @@ def generate_response(llm, prompt: str, tools: list, max_iterations: int = 3,
             if isinstance(parsed, dict) and 'name' in parsed and 'arguments' in parsed:
                 matches = [candidate]
         if not matches:
+            if "<tool_call>" in response or "</tool_call>" in response:
+                return "Não consegui concluir a consulta."
             return re.sub(r'<\|im_end\|>\s*$', '', response).strip()
         if not remaining:
-            return response
+            return (
+                "Não consegui concluir a consulta. "
+                "Por favor, reformule sua pergunta."
+            )
 
         calls = []
         try:

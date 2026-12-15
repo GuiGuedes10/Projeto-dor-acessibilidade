@@ -3,6 +3,10 @@
 SEARCH_STOPWORDS = {
     'a', 'o', 'os', 'as', 'de', 'da', 'do', 'das', 'dos', 'em', 'e',
     'que', 'no', 'na', 'tem', 'como', 'para', 'puc',
+    'onde', 'posso', 'pode', 'ver', 'vejo', 'acho', 'encontro', 'encontrar',
+    'fica', 'ficam', 'pela', 'pelo', 'pelas', 'pelos', 'me', 'dar', 'link',
+    'site', 'pagina', 'página', 'qual', 'quais', 'um', 'uma', 'eu', 'campinas',
+    'isso', 'certo', 'mas', 'dentro', 'nos', 'nas', 'ao', 'por', 'com',
 }
 DIACRITICS = [
     ['á', 'a'], ['à', 'a'], ['ã', 'a'], ['â', 'a'], ['é', 'e'], ['ê', 'e'],
