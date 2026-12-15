@@ -9,6 +9,7 @@
     { key: 'space', label: 'Espaço', css: 'space' },
     { key: 'noise', label: 'Menos ruído', css: 'noise' },
     { key: 'highlight', label: 'Destacar', css: 'hl' },
+    { key: 'confirm', label: 'Ouvir e confirmar antes de enviar', css: 'confirms', wide: true },
   ];
   const SPEEDS = [0.75, 1, 1.5];
   const PRESETS = {
@@ -57,16 +58,17 @@
   }
 
   function usePreset(name) {
-    Dor.prefs.replace({ ...PRESETS[name], remember: values().remember });
+    const { remember, confirm } = values();
+    Dor.prefs.replace({ ...PRESETS[name], remember, ...(name === 'padrao' ? {} : { confirm }) });
     refresh();
     Dor.prefs.save();
   }
 
   function buildToggles() {
     const grid = $('grid');
-    for (const { key, label } of TOGGLES) {
+    for (const { key, label, wide } of TOGGLES) {
       const button = document.createElement('button');
-      button.className = 'tog';
+      button.className = wide ? 'tog wide' : 'tog';
       button.id = `t-${key}`;
       button.setAttribute('aria-pressed', 'false');
       button.setAttribute('aria-label', label);

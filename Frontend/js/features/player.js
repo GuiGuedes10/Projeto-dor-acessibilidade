@@ -8,11 +8,10 @@
   const TICK_MS = 200;
 
   const $ = (id) => Dor.ui.$(id);
-  const state = { text: '', frac: 0, base: 0, startedAt: 0, playing: false, plays: 0, run: 0, timer: null };
+  const state = { text: '', frac: 0, base: 0, startedAt: 0, playing: false, plays: 0, timer: null };
 
   const duration = () => Math.max(1, state.text.length / (CHARS_PER_SECOND * Dor.prefs.values.speed));
   const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
-  const synthAvailable = () => !!window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function';
 
   function buildWave() {
     let hash = 2166136261;
@@ -53,9 +52,8 @@
   }
 
   function stop() {
-    state.run++;
     clearInterval(state.timer);
-    if (state.playing) { try { window.speechSynthesis.cancel(); } catch {} }
+    if (state.playing) Dor.speech.cancel();
     state.playing = false;
     render();
   }
@@ -71,23 +69,27 @@
   }
 
   function playFrom(frac, counted) {
-    if (!synthAvailable()) { Dor.ui.toast('Leitura em voz indisponível neste navegador.'); return; }
+    if (!Dor.speech.available()) { Dor.ui.toast('Leitura em voz indisponível neste navegador.'); return; }
     if (Dor.reader.isReading()) Dor.reader.stop();
     stop();
-    try { window.speechSynthesis.cancel(); } catch {}
     const i = startIndex(frac);
     state.base = state.frac = i / state.text.length;
     if (counted) state.plays++;
-    const run = ++state.run;
-    const utterance = new window.SpeechSynthesisUtterance(state.text.slice(i));
-    utterance.lang = 'pt-BR';
-    utterance.rate = Dor.prefs.values.speed;
-    utterance.onend = () => { if (run === state.run) finish(true); };
-    utterance.onerror = () => { if (run === state.run) finish(false); };
     state.playing = true;
-    state.startedAt = performance.now();
-    state.timer = setInterval(tick, TICK_MS);
-    try { window.speechSynthesis.speak(utterance); } catch { finish(false); return; }
+    Dor.speech.speak(state.text.slice(i), {
+      rate: Dor.prefs.values.speed,
+      onPart: (start) => {
+        clearInterval(state.timer);
+        state.base = (i + start) / state.text.length;
+        state.startedAt = performance.now();
+        state.timer = setInterval(tick, TICK_MS);
+      },
+      onEnd: () => finish(true),
+      onError: () => {
+        finish(false);
+        Dor.ui.toast('O áudio não tocou. Toque em Ouvir novamente.');
+      },
+    });
     render();
   }
 

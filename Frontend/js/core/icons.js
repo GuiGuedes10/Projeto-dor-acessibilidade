@@ -12,6 +12,7 @@
     font: '<span class="aa">Aa</span>',
     space: svg('<rect x="3.5" y="3.5" width="17" height="4" fill="currentColor"/><rect x="3.5" y="10" width="17" height="4" fill="currentColor"/><rect x="3.5" y="16.5" width="17" height="4" fill="currentColor"/>'),
     noise: svg('<rect x="3" y="3" width="18" height="18" rx="3.5" fill="currentColor"/><path d="M7.5 16.5 16.5 7.5" style="stroke:var(--cut)" stroke-width="2.4" stroke-linecap="round" fill="none"/>'),
+    confirm: svg('<path d="M4.5 12.5l5 5 10-11" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'),
     highlight: svg('<rect x="3.5" y="3" width="17" height="12.5" rx="3" fill="currentColor"/><rect x="5.5" y="17.5" width="13" height="3.5" fill="currentColor"/>'),
   };
 })();

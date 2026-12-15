@@ -5,7 +5,7 @@
   const ZOOM = { min: 85, max: 175, step: 15 };
   const DEFAULTS = {
     zoom: 100, dark: false, contrast: false, font: false, space: false,
-    noise: false, highlight: false, speed: 1, remember: true,
+    noise: false, highlight: false, speed: 1, confirm: false, remember: true,
   };
 
   const prefs = {

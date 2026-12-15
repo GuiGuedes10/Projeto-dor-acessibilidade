@@ -11,8 +11,6 @@
   let chunks = [];
   let timer = null;
 
-  const synth = () => (window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function' ? window.speechSynthesis : null);
-
   function setButton(on) {
     $('a-read').classList.toggle('on', on);
     $('a-read').textContent = on ? 'Parar leitura' : 'Ler a página';
@@ -49,21 +47,14 @@
     timer = setTimeout(step, STEP_MS);
   }
 
-  function readAloud(speech, id) {
+  function readAloud(id) {
     let i = 0;
     const next = () => {
       if (id !== run) return;
       if (i >= chunks.length) { stop(); return; }
       mark(i);
-      const utterance = new window.SpeechSynthesisUtterance(chunks[i].innerText.trim());
-      utterance.lang = 'pt-BR';
-      utterance.rate = Dor.prefs.values.speed;
-      utterance.onend = utterance.onerror = () => {
-        if (id !== run) return;
-        i++;
-        next();
-      };
-      try { speech.speak(utterance); } catch { i++; next(); }
+      const advance = () => { i++; next(); };
+      Dor.speech.speak(chunks[i].innerText.trim(), { rate: Dor.prefs.values.speed, onEnd: advance, onError: advance });
     };
     next();
   }
@@ -76,18 +67,16 @@
     const id = ++run;
     reading = true;
     setButton(true);
-    const speech = synth();
-    if (!speech) { readSilently(id); return; }
-    readAloud(speech, id);
+    if (!Dor.speech.available()) { readSilently(id); return; }
+    readAloud(id);
     Dor.ui.toast('Lendo…');
   }
 
   function stop() {
     run++;
+    if (reading) Dor.speech.cancel();
     reading = false;
     clearTimeout(timer);
-    const speech = synth();
-    if (speech) { try { speech.cancel(); } catch {} }
     clearMarks();
     setButton(false);
   }

@@ -3,6 +3,7 @@
   const { esc } = Dor.util;
 
   const CHAT_KEY = 'dorChatId';
+  const LISTENING = 'Ouvindo…';
   const THINKING = 'Pensando…';
   const HISTORY_LIMIT = 5;
   const URL_PATTERN = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]"'])/g;
@@ -12,6 +13,7 @@
   let busy = false;
   let generation = 0;
   let ready = Promise.resolve();
+  let liveBubble = null;
 
   async function loadChatId() {
     try { chatId = (await chrome.storage.local.get(CHAT_KEY))[CHAT_KEY] || null; } catch { chatId = null; }
@@ -48,6 +50,44 @@
     bubble.textContent = text;
     $('thread').appendChild(bubble);
     return bubble;
+  }
+
+  function showLive(text) {
+    if (!liveBubble?.isConnected) {
+      showThread();
+      liveBubble = addQuestion('');
+      liveBubble.classList.add('live');
+      liveBubble.setAttribute('aria-live', 'off');
+    }
+    liveBubble.textContent = text || LISTENING;
+    liveBubble.scrollIntoView({ block: 'end' });
+  }
+
+  function endLive() {
+    if (!liveBubble) return;
+    liveBubble.remove();
+    liveBubble = null;
+    leaveEmptyThread();
+  }
+
+  function leaveEmptyThread() {
+    if ($('thread').children.length) return;
+    $('conv').hidden = true;
+    $('welcome').hidden = false;
+  }
+
+  function append(element) {
+    generation++;
+    showThread();
+    $('thread').appendChild(element);
+    element.scrollIntoView({ block: 'end' });
+  }
+
+  function submit(question, { byVoice = false } = {}) {
+    const text = (question || '').trim();
+    if (!text) return;
+    if (busy || !Dor.prefs.values.confirm) { ask(text); return; }
+    Dor.confirm.start(text, byVoice);
   }
 
   function select(bubble, autoplay) {
@@ -152,6 +192,7 @@
     try {
       const { messages } = await Dor.api.getChat(id);
       if (current !== generation) return false;
+      Dor.confirm.close();
       saveChatId(id);
       showThread();
       render(messages);
@@ -184,6 +225,7 @@
 
   function startNew() {
     if (busy) return;
+    Dor.confirm.close();
     saveChatId(null);
     clearThread();
     $('conv').hidden = true;
@@ -206,7 +248,7 @@
 
   function submitOnEnter(field) {
     field.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(field.value); }
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!e.repeat) submit(field.value); }
       e.stopPropagation();
     });
   }
@@ -220,7 +262,7 @@
   function init() {
     $('copy').onclick = copy;
     $('new-chat').onclick = startNew;
-    $('send').onclick = () => ask($('follow').value);
+    $('send').onclick = () => submit($('follow').value);
     $('fab').addEventListener('click', () => { if (!$('welcome').hidden) refreshHistory(); });
     submitOnEnter($('ask'));
     submitOnEnter($('follow'));
@@ -229,5 +271,5 @@
     restore();
   }
 
-  Dor.chat = { init, ask, startNew, input };
+  Dor.chat = { init, ask, submit, append, leaveEmptyThread, startNew, input, showLive, endLive };
 })();

@@ -7,7 +7,10 @@
 
   function bindKeys() {
     Dor.ui.$('panel').addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') Dor.ui.open(false);
+      if (e.key !== 'Escape') return;
+      Dor.voice.cancel();
+      Dor.confirm.reject();
+      Dor.ui.open(false);
     });
     window.addEventListener('keydown', (e) => {
       if (!e.altKey || e.key.toLowerCase() !== 'v') return;

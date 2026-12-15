@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Dør",
   "description": "Assistente de voz para acessibilidade: responde dúvidas com o backend do Dør e lê a página em voz alta.",
-  "version": "3.2.0",
+  "version": "3.4.0",
   "permissions": [
     "storage"
   ],
@@ -25,12 +25,14 @@
         "js/core/util.js",
         "js/core/icons.js",
         "js/core/prefs.js",
+        "js/core/speech.js",
         "js/api.js",
         "js/ui/shell.js",
         "js/features/settings.js",
         "js/features/reader.js",
         "js/features/player.js",
         "js/features/chat.js",
+        "js/features/confirm.js",
         "js/features/voice.js",
         "js/main.js"
       ],
