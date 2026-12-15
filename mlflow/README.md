@@ -2,20 +2,19 @@
 
 ## Objetivo
 
-Centralizar o registro de métricas, parâmetros e rastros
-de execução dos componentes da solução DØR.
+Centralizar o registro de métricas, parâmetros, artefatos
+e rastros de execução das análises do projeto DØR.
 
 ## Tecnologias
 
-- Python
-- Google Colab
+- Python 3.12
 - MLflow 3.18.1
 - SQLite
 - GitHub API
 
 ## Rastreabilidade
 
-O experimento `dor-main` contempla seis componentes:
+O experimento `dor-main` contempla seis análises:
 
 - Inventário do repositório
 - Backend
@@ -24,17 +23,23 @@ O experimento `dor-main` contempla seis componentes:
 - ChromaDB backend
 - Documentos institucionais
 
-## Visualizações
-
-- Runs — registro de execuções, parâmetros e métricas.
-- Traces — rastreamento das operações de análise.
-
 ## Execução
 
-1. Abra o notebook DOR_MLflow.ipynb no Google Colab.
-2. Execute todas as células.
-3. Clique em ABRIR MLFLOW.
-4. Selecione o experimento dor-main.
+No terminal, dentro da pasta mlflow:
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python dor_mlflow.py
+```
+
+Abra o link apresentado no terminal e selecione o experimento dor-main.
+
+## Visualizações
+
+- Runs — execuções, parâmetros, métricas e artefatos.
+- Traces — rastreamento das operações de análise.
 
 ## Versionamento
 
