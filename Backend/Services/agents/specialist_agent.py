@@ -4,6 +4,7 @@ import logging
 import re
 
 import torch
+from Services.agents.cancellation import current_event, raise_if_cancelled
 from Agents.prompts.specialist_agent_prompt import INVALID_TOOL_CALL_PROMPT
 
 logger = logging.getLogger(__name__)
@@ -12,7 +13,20 @@ HISTORY_CHARS = 500
 TOOL_CALL = re.compile(r"<tool_call>\s*(.*?)\s*</tool_call>", re.DOTALL)
 
 
+def cancellation_options():
+    event = current_event()
+    if event is None:
+        return {}
+    from transformers import StoppingCriteriaList
+
+    def cancelled(input_ids, scores, **kwargs):
+        return torch.full((input_ids.shape[0],), event.is_set(), dtype=torch.bool, device=input_ids.device)
+
+    return {'stopping_criteria': StoppingCriteriaList([cancelled])}
+
+
 def generate_turn(llm, messages: list, tools: list) -> str:
+    raise_if_cancelled()
     model, tokenizer = llm['model'], llm['tokenizer']
     text = tokenizer.apply_chat_template(
         messages, **({'tools': tools} if tools else {}),
@@ -20,7 +34,9 @@ def generate_turn(llm, messages: list, tools: list) -> str:
     )
     inputs = tokenizer(text, return_tensors='pt').to(model.device)
     with torch.inference_mode():
-        outputs = model.generate(**inputs, max_new_tokens=llm.get('max_new_tokens', 512), do_sample=False)
+        outputs = model.generate(**inputs, max_new_tokens=llm.get('max_new_tokens', 512), do_sample=False,
+                                 **cancellation_options())
+    raise_if_cancelled()
     generated = outputs[0][inputs['input_ids'].shape[-1]:]
     return tokenizer.decode(generated, skip_special_tokens=not tools).strip()
 

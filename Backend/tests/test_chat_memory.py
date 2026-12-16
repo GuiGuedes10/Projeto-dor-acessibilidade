@@ -3,7 +3,6 @@ import json
 import os
 import sys
 import unittest
-from contextlib import nullcontext
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 import redis
@@ -175,13 +174,36 @@ class ControllerMemoryTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.controller.ChatRequest(search='Pergunta', url='javascript:alert(1)')
 
-    def test_storage_failure_and_conflict_are_explicit(self):
-        for error, expected in [(self.controller.RedisError(), 503), (self.controller.ConcurrentChatError(), 409)]:
-            self.store.save_turn.side_effect = error
-            with self.assertRaises(self.controller.HTTPException) as caught:
-                with self.assertLogs(self.controller.__name__, level='ERROR') if expected == 503 else nullcontext():
-                    self.controller.chat(self.controller.ChatRequest(search='Pergunta', chat_id=self.chat_id), self.request)
-            self.assertEqual(caught.exception.status_code, expected)
+    def ask(self, **fields):
+        return self.controller.chat(self.controller.ChatRequest(search='Pergunta', **fields), self.request)
+
+    def test_conflict_is_explicit(self):
+        self.store.save_turn.side_effect = self.controller.ConcurrentChatError()
+        with self.assertRaises(self.controller.HTTPException) as caught:
+            self.ask(chat_id=self.chat_id)
+        self.assertEqual(caught.exception.status_code, 409)
+
+    def test_answers_without_memory_when_it_cannot_be_read(self):
+        failures = [(self.store.create_chat, {}, None), (self.store.snapshot, {'chat_id': self.chat_id}, self.chat_id),
+                    (self.hash, {}, None)]
+        for operation, fields, chat_id in failures:
+            with self.subTest(operation=operation):
+                error = ValueError('SECRET_KEY') if operation is self.hash else self.controller.RedisError()
+                operation.side_effect = error
+                with self.assertLogs(self.controller.__name__, level='ERROR'):
+                    answer = self.ask(**fields)
+                operation.side_effect = None
+                self.assertEqual(answer, {'chat_id': chat_id, 'query': 'Pergunta', 'response': 'Resposta da LLM', 'memory': False})
+                self.generate.assert_called_with(llm={}, query='Pergunta', history=[])
+        self.store.save_turn.assert_not_called()
+
+    def test_answer_is_returned_when_it_cannot_be_saved(self):
+        self.store.save_turn.side_effect = self.controller.RedisError()
+        with self.assertLogs(self.controller.__name__, level='ERROR'):
+            answer = self.ask(chat_id=self.chat_id)
+        self.assertEqual(answer['response'], 'Resposta da LLM')
+        self.assertEqual(answer['chat_id'], self.chat_id)
+        self.assertFalse(answer['memory'])
 
     def test_failed_generation_does_not_save_incomplete_turn(self):
         self.generate.side_effect = RuntimeError('generation failed')

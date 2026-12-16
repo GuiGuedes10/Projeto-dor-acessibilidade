@@ -6,6 +6,8 @@ from uuid import uuid4
 
 import redis
 from dotenv import load_dotenv
+from redis.backoff import NoBackoff
+from redis.retry import Retry
 
 load_dotenv(Path(__file__).resolve().parents[2] / '.env')
 
@@ -20,7 +22,8 @@ class ConcurrentChatError(Exception):
 
 @lru_cache(maxsize=1)
 def get_client():
-    options = {'decode_responses': True, 'socket_connect_timeout': 3, 'socket_timeout': 3}
+    options = {'decode_responses': True, 'socket_connect_timeout': 1, 'socket_timeout': 3,
+               'retry': Retry(NoBackoff(), 0)}
     if os.getenv('REDIS_URL'):
         return redis.Redis.from_url(os.environ['REDIS_URL'], **options)
     return redis.Redis(host=os.getenv('REDIS_HOST') or os.getenv('HOST', 'localhost'),

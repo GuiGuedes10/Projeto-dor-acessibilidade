@@ -1,9 +1,12 @@
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 from uuid import UUID
 
 from Controllers.LLM.ragController import RagRequest, test_rag
 from Controllers.LLM.coordinatorController import ChatRequest, chat
 from Controllers.LLM.chatHistoryController import ChatSummary, ChatConversation, list_user_chats, get_user_chat
+from Services.agents.cancellation import RequestCancelled, run_cancellable
+
+CLIENT_CLOSED = 499
 
 router = APIRouter()
 
@@ -19,8 +22,11 @@ def user_chat(chat_id: UUID, request: Request):
 
 
 @router.post("/chat")
-def coordinator_chat(body: ChatRequest, request: Request):
-    return chat(body, request)
+async def coordinator_chat(body: ChatRequest, request: Request):
+    try:
+        return await run_cancellable(request, chat, body, request)
+    except RequestCancelled:
+        return Response(status_code=CLIENT_CLOSED)
 
 
 @router.post("/rag")
